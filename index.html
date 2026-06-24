@@ -6,36 +6,49 @@
 <title>Nutrition Dashboard · Luis</title>
 <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/prop-types@15.8.1/prop-types.min.js"></script>
 <script src="https://unpkg.com/@babel/standalone@7.23.10/babel.min.js"></script>
 <script src="https://unpkg.com/recharts@2.5.0/umd/Recharts.js"></script>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#060d18;color:#fff;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-button{font-family:inherit;cursor:pointer}
-::-webkit-scrollbar{width:4px}
-::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:#1f2937;border-radius:99px}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#060d18;color:#fff;font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  button{font-family:inherit;cursor:pointer}
+  ::-webkit-scrollbar{width:4px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:#1f2937;border-radius:99px}
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
 </style>
 </head>
 <body>
 <div id="root"></div>
 <script type="text/babel" data-presets="react">
-
 const { useState } = React;
 const { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } = Recharts;
 
+// ── Aktivitäten ──────────────────────────────────────────────────────────────
 const ACTIVITIES = {
-  calisthenics_bike: { label:"Calisthenics + Bike",    short:"Cali + Bike",   emoji:"💪🚴", kcal:3800 },
-  fussball_bike:     { label:"Fußball Training + Bike", short:"Fußball + Bike",emoji:"⚽🚴", kcal:4000 },
-  fussball_spiel:    { label:"Fußball Spiel + Bike",    short:"Spiel + Bike",  emoji:"🏆🚴", kcal:4200 },
-  nur_cali:          { label:"Nur Calisthenics",         short:"Calisthenics",  emoji:"💪",   kcal:3500 },
-  aktiv_ruhe:        { label:"Aktiver Ruhetag",          short:"Aktiv Ruhe",    emoji:"🚴",   kcal:3200 },
-  ruhetag:           { label:"Kompletter Ruhetag",       short:"Ruhetag",       emoji:"😴",   kcal:2800 },
+  calisthenics_bike: { label:"Calisthenics + Bike",     short:"Cali + Bike",   emoji:"💪🚴", kcal:3800 },
+  fussball_bike:     { label:"Fußball Training + Bike",  short:"Fußball + Bike",emoji:"⚽🚴", kcal:4000 },
+  fussball_spiel:    { label:"Fußball Spiel + Bike",     short:"Spiel + Bike",  emoji:"🏆🚴", kcal:4200 },
+  nur_cali:          { label:"Nur Calisthenics",          short:"Calisthenics",  emoji:"💪",   kcal:3500 },
+  aktiv_ruhe:        { label:"Aktiver Ruhetag",           short:"Aktiv Ruhe",    emoji:"🚴",   kcal:3200 },
+  ruhetag:           { label:"Kompletter Ruhetag",        short:"Ruhetag",       emoji:"😴",   kcal:2800 },
 };
 
-const DEFAULT_WEEK = {0:"fussball_spiel",1:"calisthenics_bike",2:"fussball_bike",3:"aktiv_ruhe",4:"fussball_bike",5:"calisthenics_bike",6:"nur_cali"};
+// So=0 Mo=1 Di=2 Mi=3 Do=4 Fr=5 Sa=6
+const DEFAULT_WEEK = {
+  0:"fussball_spiel",
+  1:"calisthenics_bike",
+  2:"fussball_bike",
+  3:"aktiv_ruhe",
+  4:"fussball_bike",
+  5:"calisthenics_bike",
+  6:"nur_cali",
+};
+
 const DAY_NAMES = ["So","Mo","Di","Mi","Do","Fr","Sa"];
 
+// ── Makros ───────────────────────────────────────────────────────────────────
 function getMacros(kcal) {
   return {
     protein: Math.round(kcal * 0.20 / 4),
@@ -44,29 +57,42 @@ function getMacros(kcal) {
   };
 }
 
+// ── Mahlzeiten ───────────────────────────────────────────────────────────────
 function getMeals(kcal, activityKey) {
   const isFussball = activityKey === "fussball_bike" || activityKey === "fussball_spiel";
-  const plan = isFussball ? [
-    { name:"Protein Shake",  time:"06:00", pct:19, focus:"Protein + Carbs",          tip:"340ml Hafermilch · 50g Cashews · 60g ESN · 200g Blaubeeren → ~749 kcal · 57,5g P" },
-    { name:"Frühstück",      time:"09:15", pct:16, focus:"Protein + Carbs",          tip:"Quark 250g · Joghurt 220g · Haferflocken 22g · Erdnussbutter 25g · Heidelbeeren → ~633 kcal" },
-    { name:"Mittagessen",    time:"13:00", pct:30, focus:"Hauptmahlzeit – groß!",    tip:"Reis oder Nudeln + Hähnchenbrust + Gemüse – viel davon" },
-    { name:"Pre-Workout 💥", time:"17:15", pct:13, focus:"Carbs + wenig Protein",    tip:"1,5h vor Training (19:00): Banane + Reiswaffeln + Quark" },
-    { name:"Post-Workout",   time:"21:00", pct:14, focus:"Protein + schnelle Carbs", tip:"Direkt nach Training: Quark mit Obst oder Hähnchen + Reis" },
-    { name:"Abend-Snack",    time:"21:30", pct:8,  focus:"Langsames Protein",        tip:"Magerquark oder Casein-Shake vor dem Schlafen" },
-  ] : [
-    { name:"Protein Shake",  time:"06:00", pct:20, focus:"Protein + Carbs",         tip:"340ml Hafermilch · 50g Cashews · 60g ESN · 200g Blaubeeren → ~749 kcal · 57,5g P" },
-    { name:"Frühstück",      time:"09:15", pct:17, focus:"Protein + Carbs",         tip:"Quark 250g · Joghurt 220g · Haferflocken 22g · Erdnussbutter 25g · Heidelbeeren → ~633 kcal" },
-    { name:"Mittagessen",    time:"13:00", pct:33, focus:"Hauptmahlzeit – groß!",   tip:"Reis oder Nudeln + Hähnchenbrust + Gemüse" },
-    { name:"Abendessen",     time:"19:30", pct:22, focus:"Protein + gesunde Fette", tip:"Hähnchen oder Fisch + Salat + Avocado / Nüsse" },
-    { name:"Abend-Snack",    time:"21:00", pct:8,  focus:"Langsames Protein",       tip:"Magerquark oder Casein-Shake" },
-  ];
+
+  const plan = isFussball
+    ? [
+        { name:"Protein Shake",    time:"06:00", pct:19, focus:"Protein + Carbs",         tip:"340ml Hafermilch · 50g Cashews · 60g ESN · 200g Blaubeeren → ~749 kcal · 57,5g P" },
+        { name:"Frühstück",        time:"09:15", pct:16, focus:"Protein + Carbs",         tip:"Quark 250g · Joghurt 220g · Haferflocken 22g · Erdnussbutter 25g · Heidelbeeren → ~633 kcal" },
+        { name:"Mittagessen",      time:"13:00", pct:30, focus:"Hauptmahlzeit – groß!",   tip:"Reis oder Nudeln + Hähnchenbrust + Gemüse – viel davon" },
+        { name:"Pre-Workout 💥",   time:"17:15", pct:13, focus:"Carbs + wenig Protein",   tip:"1,5h vor Training (19:00): Banane + Reiswaffeln + Quark" },
+        { name:"Post-Workout",     time:"21:00", pct:14, focus:"Protein + schnelle Carbs",tip:"Direkt nach Training: Quark mit Obst oder Hähnchen + Reis" },
+        { name:"Abend-Snack",      time:"21:30", pct:8,  focus:"Langsames Protein",       tip:"Magerquark oder Casein-Shake vor dem Schlafen" },
+      ]
+    : [
+        { name:"Protein Shake",    time:"06:00", pct:20, focus:"Protein + Carbs",         tip:"340ml Hafermilch · 50g Cashews · 60g ESN · 200g Blaubeeren → ~749 kcal · 57,5g P" },
+        { name:"Frühstück",        time:"09:15", pct:17, focus:"Protein + Carbs",         tip:"Quark 250g · Joghurt 220g · Haferflocken 22g · Erdnussbutter 25g · Heidelbeeren → ~633 kcal" },
+        { name:"Mittagessen",      time:"13:00", pct:33, focus:"Hauptmahlzeit – groß!",   tip:"Reis oder Nudeln + Hähnchenbrust + Gemüse" },
+        { name:"Abendessen",       time:"19:30", pct:22, focus:"Protein + gesunde Fette", tip:"Hähnchen oder Fisch + Salat + Avocado / Nüsse" },
+        { name:"Abend-Snack",      time:"21:00", pct:8,  focus:"Langsames Protein",       tip:"Magerquark oder Casein-Shake" },
+      ];
+
   return plan.map(m => ({ ...m, kcal: Math.round(kcal * m.pct / 100) }));
 }
 
-const card = { background:"#111827", borderRadius:20, padding:16, border:"1px solid #1f2937" };
+// ── Styles ───────────────────────────────────────────────────────────────────
+const card = {
+  background:"#111827",
+  borderRadius:20,
+  padding:16,
+  border:"1px solid #1f2937",
+};
 
+// ── App ──────────────────────────────────────────────────────────────────────
 function App() {
   const todayIdx = new Date().getDay();
+
   const [weekPlan, setWeekPlan] = useState(DEFAULT_WEEK);
   const [todayActivity, setTodayActivity] = useState(DEFAULT_WEEK[todayIdx]);
   const [tab, setTab] = useState("mahlzeiten");
@@ -77,9 +103,11 @@ function App() {
   const meals  = getMeals(act.kcal, todayActivity);
 
   const weekData = DAY_NAMES.map((name, i) => ({
-    name, kcal: ACTIVITIES[weekPlan[i]].kcal, isToday: i === todayIdx,
+    name,
+    kcal:    ACTIVITIES[weekPlan[i]].kcal,
+    isToday: i === todayIdx,
   }));
-  const weekAvg = Math.round(weekData.reduce((s,d) => s + d.kcal, 0) / 7);
+  const weekAvg = Math.round(weekData.reduce((s, d) => s + d.kcal, 0) / 7);
 
   function pickActivity(dayIdx, key) {
     const updated = { ...weekPlan, [dayIdx]: key };
@@ -88,147 +116,186 @@ function App() {
     setEditDay(null);
   }
 
+  const TABS = ["heute","woche","mahlzeiten"];
+
   return (
-    <div style={{minHeight:"100vh",background:"#060d18",color:"#fff",fontFamily:"Inter,system-ui,sans-serif"}}>
-      <div style={{maxWidth:420,margin:"0 auto",padding:"0 16px 80px"}}>
+    <div style={{ minHeight:"100vh", background:"#060d18", color:"#fff", fontFamily:"Inter,system-ui,sans-serif" }}>
+      <div style={{ maxWidth:420, margin:"0 auto", padding:"0 16px 80px" }}>
 
         {/* Header */}
-        <div style={{padding:"28px 0 16px"}}>
-          <p style={{fontSize:10,letterSpacing:3,color:"#4b5563",textTransform:"uppercase",marginBottom:4}}>Luis · Nutrition</p>
-          <h1 style={{fontSize:24,fontWeight:900,marginBottom:2}}>Dashboard 🔥</h1>
-          <p style={{fontSize:12,color:"#6b7280"}}>
-            {new Date().toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"})}
+        <div style={{ padding:"28px 0 16px" }}>
+          <p style={{ fontSize:10, letterSpacing:3, color:"#4b5563", textTransform:"uppercase", marginBottom:4 }}>
+            Luis · Nutrition
+          </p>
+          <h1 style={{ fontSize:24, fontWeight:900, marginBottom:2 }}>Dashboard 🔥</h1>
+          <p style={{ fontSize:12, color:"#6b7280" }}>
+            {new Date().toLocaleDateString("de-DE", { weekday:"long", day:"numeric", month:"long" })}
           </p>
         </div>
 
-        {/* Tabs */}
-        <div style={{display:"flex",background:"#0f172a",borderRadius:16,padding:4,marginBottom:18,border:"1px solid #1e293b"}}>
-          {["heute","woche","mahlzeiten"].map(t => (
+        {/* Tab Bar */}
+        <div style={{ display:"flex", background:"#0f172a", borderRadius:16, padding:4, marginBottom:18, border:"1px solid #1e293b" }}>
+          {TABS.map(t => (
             <button key={t} onClick={() => setTab(t)} style={{
-              flex:1,padding:"10px 0",borderRadius:12,border:"none",
-              fontSize:12,fontWeight:600,
-              background:tab===t?"#2563eb":"transparent",
-              color:tab===t?"#fff":"#6b7280",
+              flex:1, padding:"10px 0", borderRadius:12, border:"none",
+              fontSize:12, fontWeight:600,
+              background: tab===t ? "#2563eb" : "transparent",
+              color:      tab===t ? "#fff"    : "#6b7280",
             }}>
-              {t.charAt(0).toUpperCase()+t.slice(1)}
+              {t.charAt(0).toUpperCase() + t.slice(1)}
             </button>
           ))}
         </div>
 
         {/* ── HEUTE ── */}
-        {tab==="heute" && (
-          <div style={{display:"flex",flexDirection:"column",gap:14}}>
+        {tab === "heute" && (
+          <div style={{ display:"flex", flexDirection:"column", gap:14 }}>
+
+            {/* Aktivität wählen */}
             <div style={card}>
-              <p style={{fontSize:10,letterSpacing:2,color:"#4b5563",textTransform:"uppercase",marginBottom:12}}>Aktivität heute</p>
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
-                {Object.entries(ACTIVITIES).map(([k,a]) => (
+              <p style={{ fontSize:10, letterSpacing:2, color:"#4b5563", textTransform:"uppercase", marginBottom:12 }}>
+                Aktivität heute
+              </p>
+              <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8 }}>
+                {Object.entries(ACTIVITIES).map(([k, a]) => (
                   <button key={k} onClick={() => setTodayActivity(k)} style={{
-                    padding:"12px 10px",borderRadius:14,textAlign:"left",
-                    border:`1px solid ${todayActivity===k?"#3b82f6":"#1f2937"}`,
-                    background:todayActivity===k?"rgba(59,130,246,0.18)":"#0f172a",
+                    padding:"12px 10px", borderRadius:14, textAlign:"left",
+                    border:`1px solid ${todayActivity===k ? "#3b82f6" : "#1f2937"}`,
+                    background: todayActivity===k ? "rgba(59,130,246,0.18)" : "#0f172a",
                     color:"#fff",
                   }}>
-                    <div style={{fontSize:20}}>{a.emoji}</div>
-                    <div style={{fontSize:11,marginTop:5,fontWeight:600,color:todayActivity===k?"#93c5fd":"#9ca3af"}}>{a.short}</div>
-                    <div style={{fontSize:11,marginTop:2,fontWeight:700,color:todayActivity===k?"#60a5fa":"#6b7280"}}>{a.kcal.toLocaleString("de-DE")} kcal</div>
+                    <div style={{ fontSize:20 }}>{a.emoji}</div>
+                    <div style={{ fontSize:11, marginTop:5, fontWeight:600, color: todayActivity===k ? "#93c5fd" : "#9ca3af" }}>
+                      {a.short}
+                    </div>
+                    <div style={{ fontSize:11, marginTop:2, fontWeight:700, color: todayActivity===k ? "#60a5fa" : "#6b7280" }}>
+                      {a.kcal.toLocaleString("de-DE")} kcal
+                    </div>
                   </button>
                 ))}
               </div>
             </div>
 
-            <div style={{borderRadius:20,padding:20,background:"linear-gradient(135deg,#1e3a8a,#2563eb,#3b82f6)",border:"1px solid #3b82f6"}}>
-              <p style={{fontSize:10,letterSpacing:2,color:"#93c5fd",textTransform:"uppercase",marginBottom:6}}>Kalorienziel</p>
-              <div style={{display:"flex",alignItems:"flex-end",gap:8}}>
-                <span style={{fontSize:50,fontWeight:900,letterSpacing:-2,lineHeight:1}}>{act.kcal.toLocaleString("de-DE")}</span>
-                <span style={{fontSize:16,color:"#bfdbfe",paddingBottom:6}}>kcal</span>
+            {/* Kalorienziel */}
+            <div style={{
+              borderRadius:20, padding:20,
+              background:"linear-gradient(135deg,#1e3a8a,#2563eb,#3b82f6)",
+              border:"1px solid #3b82f6",
+            }}>
+              <p style={{ fontSize:10, letterSpacing:2, color:"#93c5fd", textTransform:"uppercase", marginBottom:6 }}>
+                Kalorienziel
+              </p>
+              <div style={{ display:"flex", alignItems:"flex-end", gap:8 }}>
+                <span style={{ fontSize:50, fontWeight:900, letterSpacing:-2, lineHeight:1 }}>
+                  {act.kcal.toLocaleString("de-DE")}
+                </span>
+                <span style={{ fontSize:16, color:"#bfdbfe", paddingBottom:6 }}>kcal</span>
               </div>
-              <p style={{fontSize:13,color:"#bfdbfe",marginTop:8}}>{act.emoji} {act.label}</p>
+              <p style={{ fontSize:13, color:"#bfdbfe", marginTop:8 }}>{act.emoji} {act.label}</p>
             </div>
 
+            {/* Makros */}
             <div style={card}>
-              <p style={{fontSize:10,letterSpacing:2,color:"#4b5563",textTransform:"uppercase",marginBottom:12}}>Makros</p>
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:12}}>
+              <p style={{ fontSize:10, letterSpacing:2, color:"#4b5563", textTransform:"uppercase", marginBottom:12 }}>
+                Makros
+              </p>
+              <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:8, marginBottom:12 }}>
                 {[
-                  {l:"Protein",v:macros.protein,c:"#3b82f6",b:"rgba(59,130,246,0.1)"},
-                  {l:"Carbs",  v:macros.carbs,  c:"#f59e0b",b:"rgba(245,158,11,0.1)"},
-                  {l:"Fett",   v:macros.fat,    c:"#10b981",b:"rgba(16,185,129,0.1)"},
+                  { l:"Protein", v:macros.protein, c:"#3b82f6", b:"rgba(59,130,246,0.1)" },
+                  { l:"Carbs",   v:macros.carbs,   c:"#f59e0b", b:"rgba(245,158,11,0.1)" },
+                  { l:"Fett",    v:macros.fat,     c:"#10b981", b:"rgba(16,185,129,0.1)" },
                 ].map(m => (
-                  <div key={m.l} style={{background:m.b,borderRadius:14,padding:"12px 8px",textAlign:"center"}}>
-                    <div style={{fontSize:24,fontWeight:800,color:m.c}}>{m.v}</div>
-                    <div style={{fontSize:10,color:"#6b7280"}}>g</div>
-                    <div style={{fontSize:11,color:"#9ca3af",marginTop:2}}>{m.l}</div>
+                  <div key={m.l} style={{ background:m.b, borderRadius:14, padding:"12px 8px", textAlign:"center" }}>
+                    <div style={{ fontSize:24, fontWeight:800, color:m.c }}>{m.v}</div>
+                    <div style={{ fontSize:10, color:"#6b7280" }}>g</div>
+                    <div style={{ fontSize:11, color:"#9ca3af", marginTop:2 }}>{m.l}</div>
                   </div>
                 ))}
               </div>
-              <div style={{display:"flex",height:6,borderRadius:99,overflow:"hidden",gap:2}}>
-                <div style={{background:"#3b82f6",width:"20%",borderRadius:"99px 0 0 99px"}}/>
-                <div style={{background:"#f59e0b",width:"55%"}}/>
-                <div style={{background:"#10b981",width:"25%",borderRadius:"0 99px 99px 0"}}/>
+              <div style={{ display:"flex", height:6, borderRadius:99, overflow:"hidden", gap:2 }}>
+                <div style={{ background:"#3b82f6", width:"20%", borderRadius:"99px 0 0 99px" }}/>
+                <div style={{ background:"#f59e0b", width:"55%" }}/>
+                <div style={{ background:"#10b981", width:"25%", borderRadius:"0 99px 99px 0" }}/>
               </div>
             </div>
           </div>
         )}
 
         {/* ── WOCHE ── */}
-        {tab==="woche" && (
-          <div style={{display:"flex",flexDirection:"column",gap:14}}>
+        {tab === "woche" && (
+          <div style={{ display:"flex", flexDirection:"column", gap:14 }}>
+
+            {/* Balkendiagramm */}
             <div style={card}>
-              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
-                <p style={{fontSize:10,letterSpacing:2,color:"#4b5563",textTransform:"uppercase"}}>Diese Woche</p>
-                <p style={{fontSize:12,color:"#9ca3af"}}>Ø <strong style={{color:"#fff"}}>{weekAvg.toLocaleString("de-DE")}</strong> kcal</p>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:14 }}>
+                <p style={{ fontSize:10, letterSpacing:2, color:"#4b5563", textTransform:"uppercase" }}>
+                  Diese Woche
+                </p>
+                <p style={{ fontSize:12, color:"#9ca3af" }}>
+                  Ø <strong style={{ color:"#fff" }}>{weekAvg.toLocaleString("de-DE")}</strong> kcal
+                </p>
               </div>
               <ResponsiveContainer width="100%" height={150}>
-                <BarChart data={weekData} margin={{top:0,right:0,left:-28,bottom:0}}>
+                <BarChart data={weekData} margin={{ top:0, right:0, left:-28, bottom:0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false}/>
-                  <XAxis dataKey="name" tick={{fill:"#6b7280",fontSize:11}} axisLine={false} tickLine={false}/>
-                  <YAxis tick={{fill:"#4b5563",fontSize:9}} domain={[2400,4400]} axisLine={false} tickLine={false}/>
+                  <XAxis dataKey="name" tick={{ fill:"#6b7280", fontSize:11 }} axisLine={false} tickLine={false}/>
+                  <YAxis tick={{ fill:"#4b5563", fontSize:9 }} domain={[2400,4400]} axisLine={false} tickLine={false}/>
                   <Tooltip
-                    contentStyle={{background:"#0f172a",border:"1px solid #1f2937",borderRadius:12}}
-                    labelStyle={{color:"#fff",fontWeight:"bold"}}
-                    formatter={v => [`${v.toLocaleString("de-DE")} kcal`,""]}
+                    contentStyle={{ background:"#0f172a", border:"1px solid #1f2937", borderRadius:12 }}
+                    labelStyle={{ color:"#fff", fontWeight:"bold" }}
+                    formatter={v => [`${v.toLocaleString("de-DE")} kcal`, ""]}
                   />
                   <Bar dataKey="kcal" radius={[6,6,0,0]}>
-                    {weekData.map((d,i) => <Cell key={i} fill={d.isToday?"#3b82f6":"#1f2937"}/>)}
+                    {weekData.map((d,i) => <Cell key={i} fill={d.isToday ? "#3b82f6" : "#1f2937"}/>)}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
 
-            <div style={{...card,padding:0,overflow:"hidden"}}>
-              {DAY_NAMES.map((day,i) => {
-                const a=ACTIVITIES[weekPlan[i]], isT=i===todayIdx, isO=editDay===i;
+            {/* Tagesliste */}
+            <div style={{ ...card, padding:0, overflow:"hidden" }}>
+              {DAY_NAMES.map((day, i) => {
+                const a   = ACTIVITIES[weekPlan[i]];
+                const isT = i === todayIdx;
+                const isO = editDay === i;
                 return (
                   <div key={i}>
-                    <button onClick={() => setEditDay(isO?null:i)} style={{
-                      width:"100%",display:"flex",alignItems:"center",justifyContent:"space-between",
-                      padding:"13px 16px",
-                      background:isT?"rgba(37,99,235,0.12)":"transparent",
-                      borderTop:i!==0?"1px solid #1f2937":"none",
-                      border:"none",color:"#fff",
+                    <button onClick={() => setEditDay(isO ? null : i)} style={{
+                      width:"100%", display:"flex", alignItems:"center",
+                      justifyContent:"space-between", padding:"13px 16px",
+                      background: isT ? "rgba(37,99,235,0.12)" : "transparent",
+                      borderTop: i !== 0 ? "1px solid #1f2937" : "none",
+                      border:"none", color:"#fff",
                     }}>
-                      <div style={{display:"flex",alignItems:"center",gap:12}}>
-                        <span style={{fontSize:18,width:26,textAlign:"center"}}>{a.emoji}</span>
-                        <div style={{textAlign:"left"}}>
-                          <p style={{fontSize:13,fontWeight:700,color:isT?"#93c5fd":"#fff",marginBottom:1}}>
-                            {day}{isT && <span style={{fontSize:9,background:"#2563eb",padding:"2px 7px",borderRadius:99,marginLeft:8}}>heute</span>}
+                      <div style={{ display:"flex", alignItems:"center", gap:12 }}>
+                        <span style={{ fontSize:18, width:26, textAlign:"center" }}>{a.emoji}</span>
+                        <div style={{ textAlign:"left" }}>
+                          <p style={{ fontSize:13, fontWeight:700, color: isT ? "#93c5fd" : "#fff", marginBottom:1 }}>
+                            {day}
+                            {isT && <span style={{
+                              fontSize:9, background:"#2563eb",
+                              padding:"2px 7px", borderRadius:99, marginLeft:8,
+                            }}>heute</span>}
                           </p>
-                          <p style={{fontSize:11,color:"#6b7280"}}>{a.short}</p>
+                          <p style={{ fontSize:11, color:"#6b7280" }}>{a.short}</p>
                         </div>
                       </div>
-                      <div style={{display:"flex",alignItems:"center",gap:10}}>
-                        <span style={{fontSize:12,fontWeight:700,color:isT?"#93c5fd":"#e5e7eb"}}>{a.kcal.toLocaleString("de-DE")} kcal</span>
-                        <span style={{fontSize:10,color:"#4b5563"}}>{isO?"▲":"▼"}</span>
+                      <div style={{ display:"flex", alignItems:"center", gap:10 }}>
+                        <span style={{ fontSize:12, fontWeight:700, color: isT ? "#93c5fd" : "#e5e7eb" }}>
+                          {a.kcal.toLocaleString("de-DE")} kcal
+                        </span>
+                        <span style={{ fontSize:10, color:"#4b5563" }}>{isO ? "▲" : "▼"}</span>
                       </div>
                     </button>
                     {isO && (
-                      <div style={{padding:"8px 12px 12px",background:"#0a1120",display:"grid",gridTemplateColumns:"1fr 1fr",gap:6}}>
-                        {Object.entries(ACTIVITIES).map(([k,ac]) => (
-                          <button key={k} onClick={() => pickActivity(i,k)} style={{
-                            padding:"8px 10px",borderRadius:10,textAlign:"left",
-                            border:`1px solid ${weekPlan[i]===k?"#3b82f6":"#1f2937"}`,
-                            background:weekPlan[i]===k?"rgba(59,130,246,0.18)":"#111827",
-                            color:weekPlan[i]===k?"#93c5fd":"#9ca3af",
-                            fontSize:11,fontWeight:600,
+                      <div style={{ padding:"8px 12px 12px", background:"#0a1120", display:"grid", gridTemplateColumns:"1fr 1fr", gap:6 }}>
+                        {Object.entries(ACTIVITIES).map(([k, ac]) => (
+                          <button key={k} onClick={() => pickActivity(i, k)} style={{
+                            padding:"8px 10px", borderRadius:10, textAlign:"left",
+                            border:`1px solid ${weekPlan[i]===k ? "#3b82f6" : "#1f2937"}`,
+                            background: weekPlan[i]===k ? "rgba(59,130,246,0.18)" : "#111827",
+                            color: weekPlan[i]===k ? "#93c5fd" : "#9ca3af",
+                            fontSize:11, fontWeight:600,
                           }}>
                             {ac.emoji} {ac.short}
                           </button>
@@ -243,36 +310,43 @@ function App() {
         )}
 
         {/* ── MAHLZEITEN ── */}
-        {tab==="mahlzeiten" && (
-          <div style={{display:"flex",flexDirection:"column",gap:10}}>
-            <div style={{...card,display:"flex",alignItems:"center",gap:12}}>
-              <span style={{fontSize:26}}>{act.emoji}</span>
+        {tab === "mahlzeiten" && (
+          <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
+
+            <div style={{ ...card, display:"flex", alignItems:"center", gap:12 }}>
+              <span style={{ fontSize:26 }}>{act.emoji}</span>
               <div>
-                <p style={{fontSize:10,color:"#4b5563",letterSpacing:2,textTransform:"uppercase",marginBottom:2}}>Heute · {DAY_NAMES[todayIdx]}</p>
-                <p style={{fontSize:13,fontWeight:600}}>{act.label} · <span style={{color:"#3b82f6"}}>{act.kcal.toLocaleString("de-DE")} kcal</span></p>
+                <p style={{ fontSize:10, color:"#4b5563", letterSpacing:2, textTransform:"uppercase", marginBottom:2 }}>
+                  Heute · {DAY_NAMES[todayIdx]}
+                </p>
+                <p style={{ fontSize:13, fontWeight:600 }}>
+                  {act.label} · <span style={{ color:"#3b82f6" }}>{act.kcal.toLocaleString("de-DE")} kcal</span>
+                </p>
               </div>
             </div>
 
-            {meals.map((m,i) => (
+            {meals.map((m, i) => (
               <div key={i} style={card}>
-                <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12}}>
-                  <div style={{flex:1}}>
-                    <p style={{fontSize:14,fontWeight:700,marginBottom:3}}>{m.name}</p>
-                    <p style={{fontSize:11,color:"#3b82f6",marginBottom:6,fontWeight:600}}>{m.focus}</p>
-                    <p style={{fontSize:11,color:"#6b7280",lineHeight:1.5,fontStyle:"italic"}}>{m.tip}</p>
+                <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:12 }}>
+                  <div style={{ flex:1 }}>
+                    <p style={{ fontSize:14, fontWeight:700, marginBottom:3 }}>{m.name}</p>
+                    <p style={{ fontSize:11, color:"#3b82f6", marginBottom:6, fontWeight:600 }}>{m.focus}</p>
+                    <p style={{ fontSize:11, color:"#6b7280", lineHeight:1.5, fontStyle:"italic" }}>{m.tip}</p>
                   </div>
-                  <div style={{textAlign:"right",flexShrink:0}}>
-                    <p style={{fontSize:14,fontWeight:800,color:"#60a5fa",marginBottom:2}}>{m.time}</p>
-                    <p style={{fontSize:12,color:"#e5e7eb",marginBottom:1,fontWeight:600}}>{m.kcal} kcal</p>
-                    <p style={{fontSize:10,color:"#4b5563"}}>{m.pct}%</p>
+                  <div style={{ textAlign:"right", flexShrink:0 }}>
+                    <p style={{ fontSize:14, fontWeight:800, color:"#60a5fa", marginBottom:2 }}>{m.time}</p>
+                    <p style={{ fontSize:12, color:"#e5e7eb", marginBottom:1, fontWeight:600 }}>{m.kcal} kcal</p>
+                    <p style={{ fontSize:10, color:"#4b5563" }}>{m.pct}%</p>
                   </div>
                 </div>
               </div>
             ))}
 
-            <div style={{...card,background:"rgba(245,158,11,0.06)",border:"1px solid rgba(245,158,11,0.2)"}}>
-              <p style={{fontSize:11,color:"#fbbf24",marginBottom:4,fontWeight:700}}>⚡ Wichtigste Regel</p>
-              <p style={{fontSize:12,color:"#d1d5db",lineHeight:1.6}}>Protein gleichmäßig verteilen – mind. 30–40g pro Mahlzeit.</p>
+            <div style={{ ...card, background:"rgba(245,158,11,0.06)", border:"1px solid rgba(245,158,11,0.2)" }}>
+              <p style={{ fontSize:11, color:"#fbbf24", marginBottom:4, fontWeight:700 }}>⚡ Wichtigste Regel</p>
+              <p style={{ fontSize:12, color:"#d1d5db", lineHeight:1.6 }}>
+                Protein gleichmäßig verteilen – mind. 30–40g pro Mahlzeit.
+              </p>
             </div>
           </div>
         )}
